@@ -1,0 +1,175 @@
+import React, { useMemo, useState } from "react";
+
+function Nav({ current, onNavigate }) {
+  const tabs = [
+    { key: "home", label: "Home" },
+    { key: "partners", label: "Partners & Resources" },
+    { key: "contact", label: "Contact" },
+  ];
+  return (
+    <header className="sticky top-0 z-20 bg-white/80 backdrop-blur border-b">
+      <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-9 rounded-2xl bg-black text-white grid place-items-center font-semibold">EB</div>
+          <div className="leading-tight">
+            <div className="font-bold tracking-tight">Eden Branding LLC</div>
+            <div className="text-xs text-neutral-600">Media · Marketing · Insurance</div>
+          </div>
+        </div>
+        <nav className="flex gap-1 text-sm">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => onNavigate(t.key)}
+              className={`px-3 py-2 rounded-xl transition ${current === t.key ? "bg-black text-white" : "hover:bg-neutral-100 text-neutral-700"}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function Section({ title, kicker, children, actions }) {
+  return (
+    <section className="mx-auto max-w-6xl px-4 py-10">
+      {kicker && <div className="text-xs uppercase tracking-widest text-neutral-500 mb-2">{kicker}</div>}
+      <h2 className="text-2xl md:text-3xl font-semibold tracking-tight mb-4">{title}</h2>
+      <div className="prose prose-neutral max-w-none">{children}</div>
+      {actions && <div className="mt-6 flex flex-wrap gap-3">{actions}</div>}
+    </section>
+  );
+}
+
+function Pill({ children }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
+      {children}
+    </span>
+  );
+}
+
+const PARTNERS = [
+  {
+    name: "Samantha Dawkins Orihuela",
+    role: "Brand Strategy · Research · Campaigns · Visual Identity · Experiential",
+    workedWith: "Aflac, Nobu Hotel, Caesars Palace, Horseshoe, ADP, Total Rewards, Bobby Flay Mesa Grill, Celine Dion, Elton John, Serendipity, Gordon Ramsay Burger",
+  },
+  {
+    name: "Alejandro Montesinos",
+    role: "Visual Storytelling · Concept Development · AV Production",
+    workedWith: "Lamborghini, GQ, DirecTV, Harley-Davidson, BMI Latin Awards",
+  },
+  {
+    name: "Shelley Dean",
+    role: "Public Relations · Writing · Crisis Management · Commercial Content",
+    workedWith: "Kimpton Hotels, Wyndham, Masterbuilt, HER Magazine, Columbus in the Valley",
+  },
+  {
+    name: "Debbie Isaacs",
+    role: "Executive Producer · On-site Leadership for Commercial Production",
+    workedWith: "MTV, Caesars Entertainment, World Series of Poker, RAOS, Nomadic Films, Gordon Ramsay",
+  },
+  {
+    name: "Lindsey Mattucci",
+    role: "Creative Director · Multi-media Development",
+    workedWith: "UPS, Panasonic, Gilead, 10x Genomics",
+  },
+  {
+    name: "Lesa Wilson",
+    role: "On-Air Talent · Acting · Modeling · Voice Over",
+    workedWith: "Coca-Cola, Belk, American Idol, Rooms To Go",
+  },
+];
+
+function HomePage() {
+  return (
+    <main>
+      <section className="relative isolate bg-gradient-to-b from-neutral-50 to-white">
+        <div className="mx-auto max-w-6xl px-4 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
+          <div>
+            <h1 className="text-3xl md:text-5xl font-semibold tracking-tight leading-tight">
+              Modern Growth at the Intersection of <span className="underline decoration-2 decoration-neutral-900">Media</span>, {""}
+              <span className="underline decoration-2 decoration-neutral-900">Marketing</span> & {""}
+              <span className="underline decoration-2 decoration-neutral-900">Insurance</span>
+            </h1>
+            <p className="mt-5 text-neutral-700 text-base md:text-lg">
+              Eden Branding LLC combines enterprise-grade marketing and media expertise with innovative new insurance offerings to help growth-oriented organizations design brands, engineer demand, and monetize trust — producing measurable, durable outcomes.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Pill>Brand Strategy</Pill>
+              <Pill>Integrated Campaigns</Pill>
+              <Pill>Paid/Owned/Earned Media</Pill>
+              <Pill>Commercial Production</Pill>
+              <Pill>CX & NPS Programs</Pill>
+              <Pill>Insurance GTM</Pill>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function PartnersPage() {
+  const resources = useMemo(
+    () => [
+      { name: "Strategy Templates", desc: "Brief frameworks for brand, campaign, and GTM planning.", href: "#" },
+      { name: "Brand Workshop Agenda", desc: "90-minute co-creation session outline.", href: "#" },
+      { name: "Measurement Taxonomy", desc: "Outcomes > KPIs > Signals > Events.", href: "#" },
+    ],
+    []
+  );
+
+  return (
+    <main>
+      <Section title="Partners" kicker="Way-makers we team with">
+        <ul className="space-y-6">
+          {PARTNERS.map((p) => (
+            <li key={p.name} className="rounded-2xl border p-5 bg-white">
+              <h3 className="text-lg font-semibold">{p.name}</h3>
+              <div className="text-sm text-neutral-500 mt-1">{p.role}</div>
+              <p className="text-sm text-neutral-700 mt-2">
+                Worked with: <span className="italic">{p.workedWith}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </main>
+  );
+}
+
+function ContactPage() {
+  return (
+    <main>
+      <Section title="Contact" kicker="Let’s build the next S-curve">
+        <div className="grid md:grid-cols-2 gap-8">
+          <div className="rounded-2xl border p-6 bg-white">
+            <h3 className="font-semibold">Eden Branding LLC</h3>
+            <p className="text-sm text-neutral-700 mt-2">Atlanta, GA 30350</p>
+            <p className="text-sm text-neutral-700">Phone: <a href="tel:+17069050765" className="underline">(706) 905-0765</a></p>
+            <form className="mt-4 grid gap-3" action="mailto:sam@edenbranding.com" method="POST" encType="text/plain">
+              <input type="email" name="email" placeholder="you@company.com" required className="w-full rounded-xl border px-3 py-2" />
+              <textarea name="message" placeholder="What would you like to achieve?" className="w-full rounded-xl border px-3 py-2 min-h-[120px]" />
+              <button type="submit" className="w-fit px-4 py-2 rounded-xl bg-black text-white">Send</button>
+            </form>
+          </div>
+        </div>
+      </Section>
+    </main>
+  );
+}
+
+export default function App() {
+  const [page, setPage] = useState("home");
+  const Page = page === "home" ? HomePage : page === "partners" ? PartnersPage : ContactPage;
+  return (
+    <div className="font-sans text-neutral-900">
+      <Nav current={page} onNavigate={setPage} />
+      <Page />
+    </div>
+  );
+}
