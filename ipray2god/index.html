@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPray2God - Pray for Others</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              300: '#c4b5fd',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+            },
+            warm: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              200: '#fde68a',
+              300: '#fcd34d',
+              400: '#fbbf24',
+              500: '#f59e0b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-brand-50 min-h-screen">
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ── Utilities ──────────────────────────────────────────────
+    function relativeTime(iso) {
+      const diff = Date.now() - new Date(iso).getTime();
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return "just now";
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      const days = Math.floor(hrs / 24);
+      if (days < 30) return `${days}d ago`;
+      return new Date(iso).toLocaleDateString();
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    // ── Seed Data ──────────────────────────────────────────────
+    const SEED_PRAYERS = [
+      {
+        id: "seed-1",
+        name: "Grace",
+        prayFor: "Our Community",
+        request: "Praying for strength, unity, and blessings for everyone in our community. May we lift each other up and find peace together.",
+        category: "Gratitude",
+        prayerCount: 14,
+        createdAt: "2026-03-27T10:00:00Z",
+      },
+      {
+        id: "seed-2",
+        name: "Anonymous",
+        prayFor: "Those facing illness",
+        request: "Please pray for all those battling illness right now. May they find healing, comfort, and the strength to persevere through difficult days.",
+        category: "Health",
+        prayerCount: 23,
+        createdAt: "2026-03-26T14:30:00Z",
+      },
+      {
+        id: "seed-3",
+        name: "David",
+        prayFor: "My family",
+        request: "Lifting up my family during a season of transition. Praying for unity, patience, and God's guidance as we navigate changes together.",
+        category: "Family",
+        prayerCount: 9,
+        createdAt: "2026-03-25T09:15:00Z",
+      },
+      {
+        id: "seed-4",
+        name: "Maria",
+        prayFor: "Students & young people",
+        request: "Praying for students making important life decisions. May they find clarity, wisdom, and confidence in the path ahead.",
+        category: "Guidance",
+        prayerCount: 17,
+        createdAt: "2026-03-24T16:45:00Z",
+      },
+      {
+        id: "seed-5",
+        name: "Anonymous",
+        prayFor: "Healthcare workers",
+        request: "Lifting up all healthcare workers who give so much of themselves every day. May they be renewed in strength and spirit.",
+        category: "Health",
+        prayerCount: 31,
+        createdAt: "2026-03-23T08:00:00Z",
+      },
+    ];
+
+    const CATEGORIES = ["All", "Health", "Family", "Guidance", "Gratitude", "Other"];
+
+    const CATEGORY_COLORS = {
+      Health: "bg-red-100 text-red-700 border-red-200",
+      Family: "bg-blue-100 text-blue-700 border-blue-200",
+      Guidance: "bg-amber-100 text-amber-700 border-amber-200",
+      Gratitude: "bg-green-100 text-green-700 border-green-200",
+      Other: "bg-neutral-100 text-neutral-600 border-neutral-200",
+    };
+
+    // ── localStorage helpers ───────────────────────────────────
+    function loadRequests() {
+      try {
+        const data = localStorage.getItem("ipray2god_requests");
+        if (data) return JSON.parse(data);
+      } catch {}
+      localStorage.setItem("ipray2god_requests", JSON.stringify(SEED_PRAYERS));
+      return [...SEED_PRAYERS];
+    }
+
+    function loadPrayed() {
+      try {
+        const data = localStorage.getItem("ipray2god_prayed");
+        if (data) return new Set(JSON.parse(data));
+      } catch {}
+      return new Set();
+    }
+
+    // ── Components ─────────────────────────────────────────────
+
+    function Header() {
+      return (
+        <header className="bg-gradient-to-r from-brand-700 via-brand-600 to-brand-800 text-white shadow-lg">
+          <div className="mx-auto max-w-3xl px-4 py-6 text-center">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/20 backdrop-blur mb-3">
+              <span className="text-2xl">&#x1F64F;</span>
+            </div>
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">iPray2God</h1>
+            <p className="mt-2 text-brand-200 text-sm md:text-base">
+              Lift others up in prayer. Share a request or pray for someone in need.
+            </p>
+          </div>
+        </header>
+      );
+    }
+
+    function CategoryPill({ label, active, onClick }) {
+      const isAll = label === "All";
+      const colorClass = active
+        ? isAll
+          ? "bg-brand-600 text-white border-brand-600"
+          : CATEGORY_COLORS[label]?.replace(/text-\S+/, "text-white").replace(/bg-\S+/, "bg-brand-600") || "bg-brand-600 text-white border-brand-600"
+        : isAll
+          ? "bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50"
+          : "bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50";
+
+      return (
+        <button
+          onClick={onClick}
+          className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition ${colorClass}`}
+        >
+          {label}
+        </button>
+      );
+    }
+
+    function PrayerCard({ prayer, hasPrayed, onPray }) {
+      const catColor = CATEGORY_COLORS[prayer.category] || CATEGORY_COLORS.Other;
+
+      return (
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm hover:shadow-md transition">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-sm text-neutral-900">{prayer.name}</span>
+                <span className="text-xs text-neutral-400">{relativeTime(prayer.createdAt)}</span>
+                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${catColor}`}>
+                  {prayer.category}
+                </span>
+              </div>
+              <div className="mt-1.5 text-sm text-brand-700 font-medium">
+                Praying for {prayer.prayFor}
+              </div>
+              <p className="mt-2 text-sm text-neutral-600 leading-relaxed">{prayer.request}</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3">
+            <span className="text-xs text-neutral-500">
+              &#x1F64F; {prayer.prayerCount} {prayer.prayerCount === 1 ? "prayer" : "prayers"}
+            </span>
+            {hasPrayed ? (
+              <span className="inline-flex items-center gap-1 rounded-xl bg-brand-50 border border-brand-200 px-3 py-1.5 text-xs font-medium text-brand-600">
+                &#x2714; Prayed
+              </span>
+            ) : (
+              <button
+                onClick={() => onPray(prayer.id)}
+                className="inline-flex items-center gap-1 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 transition"
+              >
+                &#x1F64F; I Prayed for This
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function PrayerForm({ onSubmit, onCancel }) {
+      const [name, setName] = useState("");
+      const [prayFor, setPrayFor] = useState("");
+      const [category, setCategory] = useState("Health");
+      const [request, setRequest] = useState("");
+
+      function handleSubmit(e) {
+        e.preventDefault();
+        if (!prayFor.trim() || !request.trim()) return;
+        onSubmit({
+          id: generateId(),
+          name: name.trim() || "Anonymous",
+          prayFor: prayFor.trim(),
+          request: request.trim(),
+          category,
+          prayerCount: 0,
+          createdAt: new Date().toISOString(),
+        });
+        setName("");
+        setPrayFor("");
+        setCategory("Health");
+        setRequest("");
+      }
+
+      return (
+        <form onSubmit={handleSubmit} className="rounded-2xl border border-brand-200 bg-white p-6 shadow-sm">
+          <h3 className="font-semibold text-lg text-neutral-900 mb-4">Share a Prayer Request</h3>
+
+          <div className="grid gap-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-neutral-500 mb-1">Your Name</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Anonymous"
+                  className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-neutral-500 mb-1">Praying For <span className="text-red-400">*</span></label>
+                <input
+                  type="text"
+                  value={prayFor}
+                  onChange={(e) => setPrayFor(e.target.value)}
+                  placeholder="Who are you praying for?"
+                  required
+                  className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-neutral-500 mb-2">Category</label>
+              <div className="flex flex-wrap gap-2">
+                {CATEGORIES.filter(c => c !== "All").map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      category === cat
+                        ? "bg-brand-600 text-white border-brand-600"
+                        : "bg-white text-neutral-600 border-neutral-300 hover:bg-neutral-50"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-neutral-500 mb-1">Prayer Request <span className="text-red-400">*</span></label>
+              <textarea
+                value={request}
+                onChange={(e) => setRequest(e.target.value)}
+                placeholder="Share your prayer request..."
+                required
+                rows={3}
+                className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent resize-none"
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition"
+              >
+                Submit Prayer
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="px-5 py-2 rounded-xl border border-neutral-300 text-neutral-600 text-sm font-medium hover:bg-neutral-50 transition"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </form>
+      );
+    }
+
+    function App() {
+      const [requests, setRequests] = useState(loadRequests);
+      const [prayed, setPrayed] = useState(loadPrayed);
+      const [showForm, setShowForm] = useState(false);
+      const [filter, setFilter] = useState("All");
+
+      const filtered = filter === "All" ? requests : requests.filter((r) => r.category === filter);
+
+      function addRequest(req) {
+        const updated = [req, ...requests];
+        setRequests(updated);
+        localStorage.setItem("ipray2god_requests", JSON.stringify(updated));
+        setShowForm(false);
+      }
+
+      function markPrayed(id) {
+        if (prayed.has(id)) return;
+        const newPrayed = new Set(prayed);
+        newPrayed.add(id);
+        setPrayed(newPrayed);
+        localStorage.setItem("ipray2god_prayed", JSON.stringify([...newPrayed]));
+
+        const updated = requests.map((r) =>
+          r.id === id ? { ...r, prayerCount: r.prayerCount + 1 } : r
+        );
+        setRequests(updated);
+        localStorage.setItem("ipray2god_requests", JSON.stringify(updated));
+      }
+
+      return (
+        <div className="min-h-screen bg-gradient-to-b from-brand-50 via-white to-brand-50">
+          <Header />
+
+          <div className="mx-auto max-w-3xl px-4 py-8">
+            {/* Action bar */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+              <div className="flex flex-wrap gap-2">
+                {CATEGORIES.map((cat) => (
+                  <CategoryPill
+                    key={cat}
+                    label={cat}
+                    active={filter === cat}
+                    onClick={() => setFilter(cat)}
+                  />
+                ))}
+              </div>
+              {!showForm && (
+                <button
+                  onClick={() => setShowForm(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition shrink-0"
+                >
+                  <span className="text-lg leading-none">+</span> New Prayer Request
+                </button>
+              )}
+            </div>
+
+            {/* Form */}
+            {showForm && (
+              <div className="mb-6">
+                <PrayerForm onSubmit={addRequest} onCancel={() => setShowForm(false)} />
+              </div>
+            )}
+
+            {/* Prayer Wall */}
+            <div className="space-y-4">
+              {filtered.length === 0 ? (
+                <div className="text-center py-16 text-neutral-400">
+                  <div className="text-4xl mb-3">&#x1F64F;</div>
+                  <p className="text-sm">
+                    {filter === "All"
+                      ? "No prayer requests yet. Be the first to share one."
+                      : `No prayer requests in "${filter}" yet.`}
+                  </p>
+                </div>
+              ) : (
+                filtered.map((prayer) => (
+                  <PrayerCard
+                    key={prayer.id}
+                    prayer={prayer}
+                    hasPrayed={prayed.has(prayer.id)}
+                    onPray={markPrayed}
+                  />
+                ))
+              )}
+            </div>
+
+            {/* Footer */}
+            <footer className="mt-16 pb-8 text-center text-xs text-neutral-400">
+              iPray2God &mdash; Lifting each other up in prayer
+            </footer>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
