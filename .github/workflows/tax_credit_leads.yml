@@ -1,0 +1,38 @@
+name: Tax Credit Leads Daily Report
+
+on:
+  schedule:
+    # 8:00 AM Eastern (12:00 UTC) every weekday
+    - cron: "0 12 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "How many days back to search (default 1 for daily, use 30 for monthly recap)"
+        required: false
+        default: "1"
+
+jobs:
+  send-leads-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install anthropic requests
+
+      - name: Run leads research and send report
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SERP_API_KEY: ${{ secrets.SERP_API_KEY }}
+          GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          REPORT_RECIPIENT: ${{ secrets.REPORT_RECIPIENT }}
+          LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '1' }}
+        run: python scripts/tax_credit_leads.py
