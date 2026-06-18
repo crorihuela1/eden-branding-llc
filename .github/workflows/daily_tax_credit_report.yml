@@ -1,0 +1,39 @@
+name: Daily Tax Credit Intelligence Report
+
+on:
+  schedule:
+    # Runs at 8:00 AM Eastern Time (13:00 UTC) Monday–Friday
+    - cron: "0 13 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "Days to look back (use 30 for catch-up, 1 for daily)"
+        required: false
+        default: "1"
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Tax Credit Scout
+        env:
+          ANTHROPIC_API_KEY:  ${{ secrets.ANTHROPIC_API_KEY }}
+          GMAIL_ADDRESS:      ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RECIPIENT_EMAIL:    ${{ secrets.RECIPIENT_EMAIL }}
+          LOOKBACK_DAYS:      ${{ github.event.inputs.lookback_days || '1' }}
+        run: python tax_credit_scout.py
